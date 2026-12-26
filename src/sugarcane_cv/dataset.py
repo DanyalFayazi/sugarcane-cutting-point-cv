@@ -182,19 +182,30 @@ def render_night_sugarcane_scene(
 class SugarcaneNightDataset(Dataset):
     """In-memory deterministic PyTorch dataset of night-time sugarcane harvesting frames."""
 
-    def __init__(self, n_samples: int, seed: int = 42, img_size: int = 128) -> None:
+    def __init__(
+        self,
+        n_samples: int,
+        seed: int = 42,
+        img_size: int = 128,
+        use_enhancement: bool = True,
+        records: list[SampleRecord] | None = None,
+    ) -> None:
         self.img_size = img_size
-        rng = np.random.default_rng(seed)
-        self.records = [
-            render_night_sugarcane_scene(rng, img_size=256) for _ in range(n_samples)
-        ]
+        self.use_enhancement = use_enhancement
+        if records is not None:
+            self.records = records
+        else:
+            rng = np.random.default_rng(seed)
+            self.records = [
+                render_night_sugarcane_scene(rng, img_size=256) for _ in range(n_samples)
+            ]
 
     def __len__(self) -> int:
         return len(self.records)
 
     def __getitem__(self, idx: int) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         rec = self.records[idx]
-        img = rec.enhanced_bgr
+        img = rec.enhanced_bgr if self.use_enhancement else rec.raw_bgr
         if img.shape[0] != self.img_size or img.shape[1] != self.img_size:
             img = cv2.resize(img, (self.img_size, self.img_size), interpolation=cv2.INTER_AREA)
         rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB).astype(np.float32) / 255.0

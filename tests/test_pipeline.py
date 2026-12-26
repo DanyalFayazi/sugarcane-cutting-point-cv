@@ -26,15 +26,25 @@ def test_night_preprocessor_preserves_shape_and_improves_contrast() -> None:
 
 
 def test_detector_forward_and_loss_bounds() -> None:
-    model = CuttingPointDetectorNet(base_ch=16)
-    x = torch.rand(4, 3, 256, 256)
-    p_box, p_kp = model(x)
+    model = CuttingPointDetectorNet(base_ch=16).eval()
+    x = torch.rand(4, 3, 128, 128)
+    with torch.no_grad():
+        p_box, p_kp = model(x)
     assert p_box.shape == (4, 4)
     assert p_kp.shape == (4, 2)
-    assert float(p_box.min()) >= 0.0 and float(p_box.max()) <= 1.0
-    assert float(p_kp.min()) >= 0.0 and float(p_kp.max()) <= 1.0
+    assert float(p_box.min().item()) >= 0.0 and float(p_box.max().item()) <= 1.0
+    assert float(p_kp.min().item()) >= 0.0 and float(p_kp.max().item()) <= 1.0
 
-    loss = compute_detection_loss(p_box, p_kp, torch.rand(4, 4), torch.rand(4, 2))
+    # Verify modern PyTorch 2.x ExportedProgram edge export parity
+    exported = torch.export.export(model, (x[:1],))
+    with torch.no_grad():
+        tb, tk = exported.module()(x[:1])
+    assert torch.allclose(p_box[:1], tb, atol=1e-4)
+    assert torch.allclose(p_kp[:1], tk, atol=1e-4)
+
+    model.train()
+    pb_tr, pk_tr = model(x)
+    loss = compute_detection_loss(pb_tr, pk_tr, torch.rand(4, 4), torch.rand(4, 2))
     assert float(loss.item()) > 0.0
 
 
