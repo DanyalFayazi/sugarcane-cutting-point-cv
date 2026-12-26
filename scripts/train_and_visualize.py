@@ -277,7 +277,7 @@ def main() -> None:
         model_clahe, traced, val_ds_clahe.records[0].raw_bgr, img_size, device
     )
 
-    # 1. Visual Output #1: 4-Regime Night Detection Showcase
+    # Detection showcase across 4 night regimes
     showcase_rng = np.random.default_rng(2026)
     fig, axes = plt.subplots(2, 4, figsize=(14, 7.2), dpi=160)
     fig.patch.set_facecolor("#0f172a")
@@ -315,7 +315,7 @@ def main() -> None:
     fig.savefig(ASSETS_DIR / "01_night_detection_showcase.png", facecolor=fig.get_facecolor())
     plt.close(fig)
 
-    # 2. Visual Output #2 & Animated GIF: 120-Frame Temporal Pass + 60-Frame Looping Demo GIF
+    # Temporal blade-control trace and demo GIF
     row_rng = np.random.default_rng(77)
     n_frames = 120
     frames = np.arange(n_frames)
@@ -428,7 +428,7 @@ def main() -> None:
     fig.savefig(ASSETS_DIR / "02_blade_height_control_trace.png")
     plt.close(fig)
 
-    # 3. Visual Output #3: Evaluation Metrics + CLAHE Ablation Comparison
+    # Error histogram and CLAHE ablation breakdown
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.8, 4.4), dpi=160)
     y_err_cm = eval_clahe["y_err_cm"]
     ax1.hist(y_err_cm, bins=24, color="#2563eb", alpha=0.82, edgecolor="white")
